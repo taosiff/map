@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+*.log
+*.pdf
+edge_test.png
+chrome_test.png
+dom_dump.txt
+dom_verify.txt
+scratch_test.php

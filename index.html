@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walton Store Locator</title>
+
+  <!-- Leaflet CSS (Local & CDN Fallback) -->
+  <link rel="stylesheet" href="assets/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #ffffff;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .walton-page-wrap {
+      max-width: 1170px;
+      margin: 0 auto;
+      padding: 10px 14px;
+    }
+
+    /* Walton Corporate Header (Ultra Compact) */
+    .walton-navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 3px 8px;
+      margin-bottom: 4px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .walton-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .walton-logo-icon {
+      width: 22px;
+      height: 22px;
+      background: linear-gradient(135deg, #0057A4 0%, #0070bc 100%);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0, 87, 164, 0.25);
+    }
+
+    .walton-brand-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #0057A4;
+      line-height: 1.1;
+    }
+
+    .walton-brand-sub {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .walton-search-box {
+      display: flex;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 2px 8px;
+      gap: 5px;
+      width: 220px;
+      max-width: 100%;
+      height: 24px;
+      transition: all 0.15s ease;
+    }
+
+    .walton-search-box:focus-within {
+      border-color: #0070bc;
+      background: #ffffff;
+      box-shadow: 0 0 0 2px rgba(0, 112, 188, 0.15);
+    }
+
+    .walton-search-box input {
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      font-size: 11px;
+      color: #1e293b;
+    }
+
+    .walton-search-box input::placeholder {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .search-clear-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 10px;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .search-clear-btn:hover {
+      color: #ef4444;
+    }
+
+    .walton-header-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      font-weight: 600;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* 1. Exact Walton Filter Bar (Ultra Compact & Sleek) */
+    .filter-bar-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 4px;
+      background: #ffffff;
+      padding: 4px 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .filter-item {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .left_style {
+      background: linear-gradient(135deg, #0057A4 0%, #0070bc 100%);
+      color: #ffffff;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      border: 1px solid #0057A4;
+      border-right: none;
+      height: 25px;
+      display: flex;
+      align-items: center;
+      user-select: none;
+    }
+
+    .filter-item select {
+      height: 25px;
+      min-width: 90px;
+      padding: 1px 18px 1px 6px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #1e293b;
+      background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%230057a4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 5px center;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      border-left: none;
+      border-radius: 0 4px 4px 0;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-item select:focus {
+      border-color: #0070bc;
+      box-shadow: 0 0 0 2px rgba(0, 112, 188, 0.18);
+    }
+
+    /* Top Action Bar Buttons (Ultra Compact) */
+    .top-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-walton {
+      padding: 1px 7px;
+      height: 25px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none !important;
+      line-height: 1;
+    }
+    .btn-walton:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+    .btn-walton-primary {
+      background: linear-gradient(135deg, #0057A4 0%, #0070bc 100%);
+      color: #ffffff !important;
+    }
+    .btn-walton-near {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff !important;
+    }
+    .btn-walton-key {
+      background: #ffffff;
+      color: #0284c7 !important;
+      border-color: #bae6fd;
+    }
+    .btn-walton-key:hover {
+      background: #f0f9ff;
+    }
+    .btn-walton-hdr {
+      background: #ffffff;
+      color: #d97706 !important;
+      border-color: #fde68a;
+    }
+    .btn-walton-hdr.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #ffffff !important;
+    }
+    .btn-walton-reset {
+      background: #f8fafc;
+      color: #64748b !important;
+      border-color: #cbd5e1;
+    }
+    .btn-walton-reset:hover {
+      background: #e2e8f0;
+      color: #1e293b !important;
+    }
+
+    /* 2. Interactive Legend Filter Row (Ultra Compact) */
+    .icon_box_area {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 3px 0 5px 0;
+      flex-wrap: wrap;
+    }
+
+    .icon_box_area_item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .icon_box_area_item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+      border-color: #cbd5e1;
+    }
+    .icon_box_area_item.active-filter {
+      border-color: #0057A4;
+      background: #f0f7ff;
+      box-shadow: 0 0 0 2px rgba(0, 87, 164, 0.15);
+    }
+
+    .icon_box_style1 {
+      width: 10px;
+      height: 10px;
+      background: linear-gradient(135deg, #0084ea 0%, #004f98 100%);
+      border-radius: 2px;
+      display: inline-block;
+      box-shadow: 0 1px 2px rgba(0, 87, 164, 0.3);
+    }
+
+    .icon_box_style2 {
+      width: 10px;
+      height: 10px;
+      background: linear-gradient(135deg, #ff2b5e 0%, #bf0f38 100%);
+      border-radius: 2px;
+      display: inline-block;
+      box-shadow: 0 1px 2px rgba(237, 24, 71, 0.3);
+    }
+
+    .icon_box_style3 {
+      width: 10px;
+      height: 10px;
+      background: linear-gradient(135deg, #3ed85b 0%, #1c8832 100%);
+      border-radius: 2px;
+      display: inline-block;
+      box-shadow: 0 1px 2px rgba(52, 180, 74, 0.3);
+    }
+
+    .icon_box_area_item p {
+      margin: 0;
+      font-size: 10.5px;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .badge-count {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 700;
+      font-size: 9.5px;
+      padding: 0 5px;
+      border-radius: 8px;
+      margin-left: 2px;
+    }
+
+    .counter-tag {
+      margin-left: auto;
+      font-size: 10px;
+      color: #475569;
+      background: #ffffff;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      font-weight: 500;
+    }
+
+    /* 3. Map Box - Matches Walton Sales Outlet Container */
+    #map-container {
+      width: 100%;
+      height: 580px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      background: #f1f5f9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    #map {
+      width: 100% !important;
+      height: 100% !important;
+      position: absolute !important;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+    }
+
+    /* Modern Leaflet UI Overrides */
+    .leaflet-bar {
+      border: none !important;
+      border-radius: 6px !important;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12) !important;
+    }
+    .leaflet-bar a {
+      background: #ffffff !important;
+      color: #0057A4 !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+      transition: background 0.15s, color 0.15s !important;
+    }
+    .leaflet-bar a:hover {
+      background: #0057A4 !important;
+      color: #ffffff !important;
+    }
+    .leaflet-control-layers {
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 8px !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
+      backdrop-filter: blur(12px) !important;
+      background: rgba(255, 255, 255, 0.96) !important;
+      font-family: inherit !important;
+      font-size: 11.5px !important;
+      font-weight: 500 !important;
+      padding: 8px 12px !important;
+    }
+
+    /* Custom 3D Walton 'W' Marker Pin with Glossy Finish */
+    .walton-w-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+    .walton-w-pin:hover {
+      transform: scale(1.35) translateY(-5px);
+      z-index: 1000 !important;
+    }
+
+    /* Animated Pulsing Radar Wave on Active Showroom */
+    .radar-pulse-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
+      border-radius: 50%;
+      border: 2.5px solid #006cb8;
+      box-shadow: 0 0 12px rgba(0, 108, 184, 0.7);
+      animation: radar-pulse 1.8s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .radar-pulse-ring.service {
+      border-color: #ed1847;
+      box-shadow: 0 0 12px rgba(237, 24, 71, 0.7);
+    }
+    .radar-pulse-ring.smart {
+      border-color: #34b44a;
+      box-shadow: 0 0 12px rgba(52, 180, 74, 0.7);
+    }
+    @keyframes radar-pulse {
+      0% {
+        transform: scale(0.3);
+        opacity: 1;
+      }
+      65% {
+        opacity: 0.5;
+      }
+      100% {
+        transform: scale(2.4);
+        opacity: 0;
+      }
+    }
+
+    /* Animated Marching Ants Flowing Route */
+    .ant-path-glow {
+      stroke: #004380;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 2px 6px rgba(0, 87, 164, 0.7));
+      opacity: 0.85;
+    }
+    .ant-path-flowing {
+      stroke: #38bdf8;
+      stroke-width: 3.5;
+      stroke-dasharray: 8, 12;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      animation: marching-ants 1.1s linear infinite;
+    }
+    @keyframes marching-ants {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Floating Route HUD Banner */
+    #route-hud-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 8px 18px;
+      border-radius: 30px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      animation: slideDown 0.3s ease-out;
+    }
+    @keyframes slideDown {
+      from { transform: translate(-50%, -15px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    #route-hud-banner .btn-clear-route {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      transition: background 0.15s;
+    }
+    #route-hud-banner .btn-clear-route:hover {
+      background: rgba(239, 68, 68, 0.85);
+    }
+
+    /* Compact & Sleek Showroom Popup Card */
+    .leaflet-popup-content-wrapper {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 8px !important;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16) !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      line-height: 1.35 !important;
+    }
+    .leaflet-popup-close-button {
+      color: rgba(255, 255, 255, 0.9) !important;
+      font-size: 16px !important;
+      padding: 4px 6px 0 0 !important;
+    }
+    .leaflet-popup-close-button:hover {
+      color: #ffffff !important;
+    }
+    .glass-popup-card {
+      width: 235px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-popup-header {
+      padding: 7px 24px 7px 10px;
+      background: #0057A4;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .glass-popup-header.service {
+      background: #ed1847;
+    }
+    .glass-popup-header.smart {
+      background: #34b44a;
+    }
+    .glass-popup-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 145px;
+    }
+    .glass-type-badge {
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1.5px 5px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .glass-popup-body {
+      padding: 8px 10px;
+    }
+    .glass-detail-row {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: #334155;
+      gap: 6px;
+      line-height: 1.3;
+    }
+    .glass-detail-icon {
+      font-size: 11px;
+      opacity: 0.85;
+      width: 14px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .glass-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .glass-btn {
+      flex: 1;
+      padding: 4px 5px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.15s ease;
+      text-decoration: none !important;
+    }
+    .glass-btn-primary {
+      background: #0057A4;
+      color: #ffffff !important;
+    }
+    .glass-btn-primary:hover {
+      background: #004380;
+    }
+    .glass-btn-route {
+      background: #059669;
+      color: #ffffff !important;
+    }
+    .glass-btn-route:hover {
+      background: #047857;
+    }
+    .glass-btn-secondary {
+      background: #f1f5f9;
+      color: #475569 !important;
+      border: 1px solid #e2e8f0;
+    }
+    .glass-btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    /* Toast */
+    #share-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0057A4;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="walton-page-wrap">
+
+  <!-- Cascading Filter Bar (Faithful to Walton Layout) -->
+  <div class="filter-bar-container">
+    <!-- Division -->
+    <div class="filter-item">
+      <span class="left_style">Division:</span>
+      <select id="select-division" onchange="onDivisionChange(this.value)">
+        <option value="all">All</option>
+      </select>
+    </div>
+
+    <!-- District -->
+    <div class="filter-item">
+      <span class="left_style">District:</span>
+      <select id="select-district" onchange="onDistrictChange(this.value)">
+        <option value="all">All</option>
+      </select>
+    </div>
+
+    <!-- Thana -->
+    <div class="filter-item">
+      <span class="left_style">Thana:</span>
+      <select id="select-thana" onchange="applyFilters()">
+        <option value="all">All</option>
+      </select>
+    </div>
+
+    <!-- Area -->
+    <div class="filter-item">
+      <span class="left_style">Area:</span>
+      <select id="select-area" onchange="applyFilters()">
+        <option value="all">All</option>
+      </select>
+    </div>
+
+    <!-- Type -->
+    <div class="filter-item">
+      <span class="left_style">Type:</span>
+      <select id="select-type" onchange="updateLegendActiveState(); applyFilters();">
+        <option value="all">Select One</option>
+        <option value="Walton Plaza">Walton Plaza</option>
+        <option value="Walton Service Centre">Walton Service Centre</option>
+        <option value="Smart Zone">Smart Zone</option>
+      </select>
+    </div>
+
+    <!-- Compact Search & Action buttons -->
+    <div class="top-actions">
+      <div class="walton-search-box" style="width:175px; height:25px; border-radius:4px;">
+        <span style="font-size:11px;">🔍</span>
+        <input type="text" id="input-search" placeholder="Search showroom..." oninput="debounceSearch()" autocomplete="off" />
+        <button class="search-clear-btn" id="btn-clear-search" onclick="clearSearchInput()" style="display:none;" title="Clear search">✕</button>
+      </div>
+      <button class="btn-walton btn-walton-near" onclick="findNearestOutlet()" id="btn-nearest" title="Find Walton Showroom closest to my location">
+        📍 Near Me
+      </button>
+      <button class="btn-walton btn-walton-primary" onclick="copyCurrentShareLink()" title="Copy shareable link">
+        🔗 Share
+      </button>
+      <button class="btn-walton btn-walton-reset" onclick="resetAllFilters()" title="Reset all filters">
+        🔄 Reset
+      </button>
+    </div>
+  </div>
+
+  <!-- Legend Row with Interactive Filtering Pills -->
+  <div class="icon_box_area">
+    <div class="icon_box_area_item" id="legend-plaza" onclick="quickFilterType('Walton Plaza')" title="Click to filter Walton Plaza">
+      <div class="icon_box_style1"></div>
+      <p>Walton Plaza <span class="badge-count" id="count-plaza">0</span></p>
+    </div>
+
+    <div class="icon_box_area_item" id="legend-service" onclick="quickFilterType('Walton Service Centre')" title="Click to filter Walton Service Centre">
+      <div class="icon_box_style2"></div>
+      <p>Walton Service Centre <span class="badge-count" id="count-service">0</span></p>
+    </div>
+
+    <div class="icon_box_area_item" id="legend-smart" onclick="quickFilterType('Smart Zone')" title="Click to filter Smart Zone">
+      <div class="icon_box_style3"></div>
+      <p>Smart Zone <span class="badge-count" id="count-smart">0</span></p>
+    </div>
+
+    <div class="counter-tag">
+      Showing <strong id="count-total" style="color:#0057A4;">0</strong> Locations Across Bangladesh
+    </div>
+  </div>
+
+  <!-- Full-Width Map Container with HUD Route Banner -->
+  <div id="map-container">
+    <!-- Floating Route HUD Banner -->
+    <div id="route-hud-banner">
+      <span id="route-hud-text">🚗 Calculating route...</span>
+      <button class="btn-clear-route" onclick="clearCurrentRoute()" title="Clear route">✕</button>
+    </div>
+    <div id="map"></div>
+  </div>
+  </div><!-- /.walton-page-wrap -->
+
+  <!-- Toast -->
+  <div id="share-toast">
+    <span>📋</span>
+    <span id="toast-text">Link copied to clipboard!</span>
+  </div>
+
+  <!-- Leaflet JS (Local Fast Zero-Latency) -->
+  <script src="assets/leaflet.js"></script>
+
+  <script>
+    const BANGLADESH_CENTER = [23.6850, 90.3563];
+    const BANGLADESH_BOUNDS = [[20.67, 88.01], [26.63, 92.67]];
+    const DEFAULT_ZOOM = 7;
+
+    const DIVISION_CENTERS = {
+      'dhaka': [23.8103, 90.4125],
+      'chattogram': [22.3569, 91.7832],
+      'sylhet': [24.8949, 91.8687],
+      'rajshahi': [24.3636, 88.6241],
+      'khulna': [22.8456, 89.5403],
+      'barishal': [22.7010, 90.3535],
+      'rangpur': [25.7439, 89.2752],
+      'mymensingh': [24.7471, 90.4203]
+    };
+
+    let map = null;
+    let markersLayer = null;
+    let hierarchyData = {};
+    let markerMap = new Map();
+    let currentOutletsData = [];
+    let userLocationMarker = null;
+    let userLocationCircle = null;
+    let currentRouteLayers = [];
+    let activeRadarMarker = null;
+
+    /**
+     * Standard Crisp Vector Map Pin (Google/Mapbox style with Walton branding)
+     */
+    function createWaltonWPin(type, hasRadar = false) {
+      const t = (type || '').toLowerCase();
+      let pinColor = '#006cb8';
+      let badgeClass = 'plaza';
+
+      if (t.includes('service')) {
+        pinColor = '#ed1847';
+        badgeClass = 'service';
+      } else if (t.includes('smart')) {
+        pinColor = '#34b44a';
+        badgeClass = 'smart';
+      }
+
+      const radarHtml = hasRadar ? `<div class="radar-pulse-ring ${badgeClass}"></div>` : '';
+
+      const svg = `
+        <div class="walton-w-pin" style="width: 22px; height: 30px;">
+          ${radarHtml}
+          <svg viewBox="0 0 26 36" width="22" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13 1C6.373 1 1 6.373 1 13c0 9 12 21.5 12 21.5S25 22 25 13c0-6.627-5.373-12-12-12z" fill="${pinColor}" stroke="#ffffff" stroke-width="1.8"/>
+            <circle cx="13" cy="12.5" r="6" fill="#ffffff"/>
+            <text x="13" y="15.5" font-family="Arial, sans-serif" font-weight="900" font-size="8.5" fill="${pinColor}" text-anchor="middle">W</text>
+          </svg>
+        </div>
+      `;
+      return L.divIcon({
+        html: svg,
+        className: '',
+        iconSize: [22, 30],
+        iconAnchor: [11, 30],
+        popupAnchor: [0, -28]
+      });
+    }
+
+    function toggleHdrEffect() {
+      const container = document.getElementById('map-container');
+      const btn = document.getElementById('btn-hdr');
+      container.classList.toggle('hdr-enabled');
+      if (container.classList.contains('hdr-enabled')) {
+        btn.classList.replace('btn-outline-secondary', 'btn-warning');
+        showToast("✨ HDR Topographic Relief Enabled");
+      } else {
+        btn.classList.replace('btn-warning', 'btn-outline-secondary');
+        showToast("Standard Topographic Relief View");
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('share-toast');
+      const text = document.getElementById('toast-text');
+      text.innerText = msg;
+      toast.style.display = 'flex';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    function copyCurrentShareLink() {
+      const currentUrl = window.location.href;
+      navigator.clipboard.writeText(currentUrl).then(() => {
+        showToast("Copied link to clipboard!");
+      }).catch(() => {
+        prompt("Copy this shareable link:", currentUrl);
+      });
+    }
+
+    function copyStoreShareLink(storeId) {
+      const url = new URL(window.location.origin + window.location.pathname);
+      url.searchParams.set('id', storeId);
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        showToast("Copied showroom link to clipboard!");
+      }).catch(() => {
+        prompt("Copy this showroom link:", url.toString());
+      });
+    }
+
+    function syncUrlParams() {
+      const division = document.getElementById('select-division').value;
+      const district = document.getElementById('select-district').value;
+      const thana = document.getElementById('select-thana').value;
+      const type = document.getElementById('select-type').value;
+
+      const url = new URL(window.location.origin + window.location.pathname);
+      if (division !== 'all') url.searchParams.set('division', division);
+      if (district !== 'all') url.searchParams.set('district', district);
+      if (thana !== 'all') url.searchParams.set('thana', thana);
+      if (type !== 'all') url.searchParams.set('type', type);
+
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return (R * c);
+    }
+
+    /* ========================================================
+     * Animated Ant-Path Driving Route System
+     * ======================================================== */
+    async function routeToStore(toLat, toLng, storeName) {
+      if (!userLocationMarker) {
+        showToast("Detecting your location first...");
+        if (!navigator.geolocation) {
+          locateNearestFromCoords(23.8103, 90.4125);
+          drawAnimatedRoute(23.8103, 90.4125, toLat, toLng, storeName);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            locateNearestFromCoords(pos.coords.latitude, pos.coords.longitude);
+            drawAnimatedRoute(pos.coords.latitude, pos.coords.longitude, toLat, toLng, storeName);
+          },
+          (err) => {
+            locateNearestFromCoords(23.8103, 90.4125);
+            drawAnimatedRoute(23.8103, 90.4125, toLat, toLng, storeName);
+          },
+          { enableHighAccuracy: true, timeout: 5000 }
+        );
+      } else {
+        const userLatLng = userLocationMarker.getLatLng();
+        drawAnimatedRoute(userLatLng.lat, userLatLng.lng, toLat, toLng, storeName);
+      }
+    }
+
+    async function drawAnimatedRoute(fromLat, fromLng, toLat, toLng, storeName) {
+      clearCurrentRoute();
+
+      const hud = document.getElementById('route-hud-banner');
+      const hudText = document.getElementById('route-hud-text');
+      hud.style.display = 'flex';
+      hudText.innerHTML = `<span>⏳ Calculating route to <strong>${storeName}</strong>...</span>`;
+
+      try {
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`);
+        const json = await res.json();
+
+        if (json.code === 'Ok' && json.routes && json.routes[0]) {
+          const route = json.routes[0];
+          const distKm = (route.distance / 1000).toFixed(1);
+          const timeMin = Math.round(route.duration / 60);
+
+          const latLngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+
+          const glowLine = L.polyline(latLngs, { className: 'ant-path-glow' }).addTo(map);
+          const flowLine = L.polyline(latLngs, { className: 'ant-path-flowing' }).addTo(map);
+
+          currentRouteLayers.push(glowLine, flowLine);
+          map.fitBounds(flowLine.getBounds(), { padding: [50, 50], animate: true, duration: 1.0 });
+
+          hudText.innerHTML = `<span>🚗 <strong>${storeName}</strong> &bull; ${distKm} km (~${timeMin} mins driving)</span>`;
+          return;
+        }
+      } catch (e) {
+        console.warn("OSRM routing unavailable, using direct path fallback:", e);
+      }
+
+      // Straight-line fallback
+      const dist = calculateDistanceKm(fromLat, fromLng, toLat, toLng).toFixed(1);
+      const latLngs = [[fromLat, fromLng], [toLat, toLng]];
+      const glowLine = L.polyline(latLngs, { className: 'ant-path-glow' }).addTo(map);
+      const flowLine = L.polyline(latLngs, { className: 'ant-path-flowing' }).addTo(map);
+      currentRouteLayers.push(glowLine, flowLine);
+      map.fitBounds(flowLine.getBounds(), { padding: [50, 50], animate: true, duration: 1.0 });
+      hudText.innerHTML = `<span>📍 <strong>${storeName}</strong> &bull; ${dist} km away</span>`;
+    }
+
+    function clearCurrentRoute() {
+      currentRouteLayers.forEach(l => map.removeLayer(l));
+      currentRouteLayers = [];
+      document.getElementById('route-hud-banner').style.display = 'none';
+    }
+
+    function findNearestOutlet() {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser.");
+        return;
+      }
+
+      showToast("Detecting your location...");
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          locateNearestFromCoords(position.coords.latitude, position.coords.longitude);
+        },
+        (error) => {
+          showToast("Location access denied. Using central Dhaka demo location.");
+          locateNearestFromCoords(23.8103, 90.4125);
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    function locateNearestFromCoords(userLat, userLng) {
+      if (!currentOutletsData || currentOutletsData.length === 0) return;
+
+      if (userLocationMarker) map.removeLayer(userLocationMarker);
+      if (userLocationCircle) map.removeLayer(userLocationCircle);
+
+      userLocationMarker = L.circleMarker([userLat, userLng], {
+        radius: 8,
+        fillColor: '#2563eb',
+        color: '#ffffff',
+        weight: 3,
+        opacity: 1,
+        fillOpacity: 0.95
+      }).addTo(map).bindPopup("<strong>📍 You are here</strong>").openPopup();
+
+      userLocationCircle = L.circle([userLat, userLng], {
+        radius: 2000,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.1,
+        color: '#3b82f6',
+        weight: 1,
+        dashArray: '4, 4'
+      }).addTo(map);
+
+      const sorted = [...currentOutletsData].map(o => ({
+        ...o,
+        distanceKm: calculateDistanceKm(userLat, userLng, o.lat, o.lng)
+      })).sort((a, b) => a.distanceKm - b.distanceKm);
+
+      const closest = sorted[0];
+
+      // Draw animated route to the closest store
+      drawAnimatedRoute(userLat, userLng, closest.lat, closest.lng, closest.name);
+
+      setTimeout(() => {
+        if (markerMap.has(closest.id)) {
+          const m = markerMap.get(closest.id).marker;
+          m.setIcon(createWaltonWPin(closest.type, true));
+          activeRadarMarker = m;
+          m.openPopup();
+          showToast(`Closest: ${closest.name} (${closest.distanceKm.toFixed(1)} km away)`);
+        }
+      }, 900);
+    }
+
+    const DEFAULT_TRACESTRACK_KEY = '4a1387e254ddba861866032b4b199f07d3cf1eed966e2d7d';
+
+    function initMap() {
+      try {
+        if (map) {
+          map.remove();
+          map = null;
+        }
+      } catch (e) {}
+
+      map = L.map('map', {
+        center: BANGLADESH_CENTER,
+        zoom: DEFAULT_ZOOM,
+        minZoom: 6,
+        zoomControl: true,
+        scrollWheelZoom: true,
+        zoomDelta: 0.5,
+        zoomSnap: 0.5,
+        wheelPxPerZoomLevel: 100
+      });
+
+      map.fitBounds(BANGLADESH_BOUNDS, { padding: [14, 14] });
+
+      const tracestrackKey = localStorage.getItem('tracestrack_key') || DEFAULT_TRACESTRACK_KEY;
+
+      // Layer 1: OpenStreetMap Standard (Default)
+      const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      });
+
+      // Layer 2: Tracestrack Topographic Maps
+      const tracestrackTopo = L.tileLayer(`https://tile.tracestrack.com/topo__/{z}/{x}/{y}.png?key=${encodeURIComponent(tracestrackKey)}`, {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://www.tracestrack.com/" target="_blank">Tracestrack</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      });
+
+      // Layer 3: OpenTopoMap (Keyless Open-Source Topo)
+      const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17,
+        attribution: 'Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>'
+      });
+
+      // Layer 4: Esri World Topographic (High-speed Topographic Relief)
+      const esriWorldTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Topographic Relief'
+      });
+
+      // Layer 5: Esri World Street Map (Super crisp corporate street basemap)
+      const esriWorldStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Street Map'
+      });
+
+      // Layer 6: Esri Satellite Imagery (Real high-res aerial photography)
+      const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri, Earthstar Geographics'
+      });
+
+      // ALWAYS DEFAULT TO OPENSTREETMAP STANDARD!
+      osmStandard.addTo(map);
+
+      // Layer Switcher in Top-Right
+      L.control.layers({
+        "OpenStreetMap Standard (Default)": osmStandard,
+        "Tracestrack Topo": tracestrackTopo,
+        "OpenTopoMap (Keyless Topo)": openTopo,
+        "Esri Topo (High-Res Relief)": esriWorldTopo,
+        "Esri World Streets (Clean)": esriWorldStreet,
+        "Esri Satellite Imagery": esriSatellite
+      }).addTo(map);
+
+      loadBangladeshHighlight();
+
+      markersLayer = L.layerGroup().addTo(map);
+
+      map.on('popupclose', () => {
+        if (activeRadarMarker) {
+          activeRadarMarker.setIcon(createWaltonWPin(activeRadarMarker._storeType, false));
+          activeRadarMarker = null;
+        }
+      });
+
+      setTimeout(() => { if (map) { map.invalidateSize(); map.fitBounds(BANGLADESH_BOUNDS, { padding: [14, 14] }); } }, 80);
+      setTimeout(() => { if (map) map.invalidateSize(); }, 350);
+      setTimeout(() => { if (map) map.invalidateSize(); }, 1000);
+      window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
+      window.addEventListener('load', () => { if (map) map.invalidateSize(); });
+    }
+
+    async function loadBangladeshHighlight() {
+      try {
+        const res = await fetch('data/bangladesh_border.json');
+        const geojson = await res.json();
+        if (!geojson || !geojson.features || !geojson.features.length) return;
+
+        // Subtle spotlight mask outside Bangladesh (supports MultiPolygon + Polygon)
+        const geom = geojson.features[0].geometry;
+        const bdHoles = geom.type === 'MultiPolygon'
+          ? geom.coordinates.map(poly => poly[0].map(c => [c[1], c[0]]))
+          : [geom.coordinates[0].map(c => [c[1], c[0]])];
+        const worldOuter = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+        L.polygon([worldOuter, ...bdHoles], {
+          stroke: false,
+          fillColor: '#0f172a',
+          fillOpacity: 0.08,
+          interactive: false
+        }).addTo(map);
+
+        // Crisp Walton Blue border + soft inner highlight for full Bangladesh area
+        L.geoJSON(geojson, {
+          style: {
+            color: '#0057A4',
+            weight: 2,
+            opacity: 0.8,
+            fillColor: '#0057A4',
+            fillOpacity: 0.03
+          },
+          interactive: false
+        }).addTo(map);
+      } catch (err) {
+        console.warn("Could not load Bangladesh border highlight:", err);
+      }
+    }
+
+    async function loadHierarchyMetadata() {
+      try {
+        const res = await fetch('api/stores.php?action=hierarchy');
+        const json = await res.json();
+        if (json.status === 'success' && json.hierarchy) {
+          hierarchyData = json.hierarchy;
+          populateDivisionDropdown();
+        }
+      } catch (err) {
+        console.warn("Could not load hierarchy metadata:", err);
+      }
+    }
+
+    function populateDivisionDropdown() {
+      const selectDiv = document.getElementById('select-division');
+      selectDiv.innerHTML = '<option value="all">All</option>';
+
+      Object.keys(hierarchyData).sort().forEach(div => {
+        const opt = document.createElement('option');
+        opt.value = div;
+        opt.textContent = div;
+        selectDiv.appendChild(opt);
+      });
+    }
+
+    function onDivisionChange(selectedDivision, skipFetch = false) {
+      const selectDist = document.getElementById('select-district');
+      const selectThana = document.getElementById('select-thana');
+      const selectArea = document.getElementById('select-area');
+
+      selectDist.innerHTML = '<option value="all">All</option>';
+      selectThana.innerHTML = '<option value="all">All</option>';
+      selectArea.innerHTML = '<option value="all">All</option>';
+
+      if (selectedDivision !== 'all' && hierarchyData[selectedDivision]) {
+        const districts = Object.keys(hierarchyData[selectedDivision]).sort();
+        districts.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d;
+          opt.textContent = d;
+          selectDist.appendChild(opt);
+        });
+      }
+
+      if (!skipFetch) applyFilters();
+    }
+
+    function onDistrictChange(selectedDistrict, skipFetch = false) {
+      const selectDiv = document.getElementById('select-division').value;
+      const selectThana = document.getElementById('select-thana');
+      const selectArea = document.getElementById('select-area');
+
+      selectThana.innerHTML = '<option value="all">All</option>';
+      selectArea.innerHTML = '<option value="all">All</option>';
+
+      if (selectDiv !== 'all' && hierarchyData[selectDiv] && hierarchyData[selectDiv][selectedDistrict]) {
+        const thanas = hierarchyData[selectDiv][selectedDistrict].sort();
+        thanas.forEach(th => {
+          const opt = document.createElement('option');
+          opt.value = th;
+          opt.textContent = th;
+          selectThana.appendChild(opt);
+        });
+      }
+
+      if (!skipFetch) applyFilters();
+    }
+
+    async function applyFilters() {
+      const division = document.getElementById('select-division').value;
+      const district = document.getElementById('select-district').value;
+      const thana = document.getElementById('select-thana').value;
+      const type = document.getElementById('select-type').value;
+      const search = (document.getElementById('input-search') ? document.getElementById('input-search').value : '').trim();
+
+      syncUrlParams();
+
+      const params = new URLSearchParams();
+      if (division !== 'all') params.append('division', division);
+      if (district !== 'all') params.append('district', district);
+      if (thana !== 'all') params.append('thana', thana);
+      if (type !== 'all') params.append('type', type);
+      if (search) params.append('search', search);
+
+      try {
+        const url = `api/stores.php?${params.toString()}`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.status === 'success' && Array.isArray(json.data)) {
+          renderMarkers(json.data);
+        }
+      } catch (err) {
+        console.error("Filter request failed:", err);
+      }
+    }
+
+    let searchDebounceTimer = null;
+    function debounceSearch() {
+      clearTimeout(searchDebounceTimer);
+      const input = document.getElementById('input-search');
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.style.display = input.value.trim().length > 0 ? 'inline-block' : 'none';
+      searchDebounceTimer = setTimeout(() => {
+        applyFilters();
+      }, 280);
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById('input-search');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.style.display = 'none';
+      applyFilters();
+    }
+
+    function updateLegendActiveState() {
+      const val = document.getElementById('select-type').value;
+      const p = document.getElementById('legend-plaza');
+      const s = document.getElementById('legend-service');
+      const z = document.getElementById('legend-smart');
+      if (p) p.classList.toggle('active-filter', val === 'Walton Plaza');
+      if (s) s.classList.toggle('active-filter', val === 'Walton Service Centre');
+      if (z) z.classList.toggle('active-filter', val === 'Smart Zone');
+    }
+
+    function renderMarkers(outlets) {
+      currentOutletsData = outlets;
+      if (!markersLayer) {
+        initMap();
+      }
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+      markerMap.clear();
+
+      let plazaCount = 0;
+      let serviceCount = 0;
+      let smartCount = 0;
+
+      const bounds = L.latLngBounds();
+
+      outlets.forEach(outlet => {
+        const t = (outlet.type || '').toLowerCase();
+        if (t.includes('service')) serviceCount++;
+        else if (t.includes('smart')) smartCount++;
+        else plazaCount++;
+
+        // Render 3D Glossy Walton 'W' Marker Pin
+        const pinIcon = createWaltonWPin(outlet.type, false);
+        const marker = L.marker([outlet.lat, outlet.lng], { icon: pinIcon });
+        marker._storeType = outlet.type;
+
+        // Modern Glassmorphic Popup Card
+        const badgeType = t.includes('service') ? 'service' : (t.includes('smart') ? 'smart' : 'plaza');
+        const popupHtml = `
+          <div class="glass-popup-card">
+            <div class="glass-popup-header ${badgeType}">
+              <div class="glass-popup-title" title="${outlet.name}">${outlet.name}</div>
+              <span class="glass-type-badge">${outlet.type}</span>
+            </div>
+            <div class="glass-popup-body">
+              <div class="glass-detail-row">
+                <span class="glass-detail-icon">📍</span>
+                <span>${outlet.address}</span>
+              </div>
+              <div class="glass-detail-row">
+                <span class="glass-detail-icon">📞</span>
+                <span><a href="tel:${outlet.phone}" style="color:#0057A4; font-weight:700; text-decoration:none;">${outlet.phone}</a></span>
+              </div>
+              ${outlet.email ? `
+              <div class="glass-detail-row">
+                <span class="glass-detail-icon">✉️</span>
+                <span><a href="mailto:${outlet.email}" style="color:#64748b; text-decoration:none;">${outlet.email}</a></span>
+              </div>` : ''}
+
+              <div class="glass-actions">
+                <a href="tel:${outlet.phone}" class="glass-btn glass-btn-primary">
+                  📞 Call
+                </a>
+                <button onclick="routeToStore(${outlet.lat}, ${outlet.lng}, '${outlet.name.replace(/'/g, "\\'")}')" class="glass-btn glass-btn-route">
+                  🧭 Route
+                </button>
+                <button onclick="copyStoreShareLink(${outlet.id})" class="glass-btn glass-btn-secondary" title="Share showroom link">
+                  🔗 Share
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        marker.bindPopup(popupHtml);
+
+        // Radar Ripple on Marker Click
+        marker.on('click', () => {
+          if (activeRadarMarker && activeRadarMarker !== marker) {
+            activeRadarMarker.setIcon(createWaltonWPin(activeRadarMarker._storeType, false));
+          }
+          marker.setIcon(createWaltonWPin(outlet.type, true));
+          activeRadarMarker = marker;
+        });
+
+        markersLayer.addLayer(marker);
+        markerMap.set(outlet.id, { marker, outlet });
+        bounds.extend([outlet.lat, outlet.lng]);
+      });
+
+      document.getElementById('count-total').innerText = outlets.length;
+      document.getElementById('count-plaza').innerText = plazaCount;
+      document.getElementById('count-service').innerText = serviceCount;
+      document.getElementById('count-smart').innerText = smartCount;
+
+      const divisionVal = (document.getElementById('select-division').value || '').toLowerCase();
+      const districtVal = (document.getElementById('select-district').value || '').toLowerCase();
+      const thanaVal = (document.getElementById('select-thana').value || '').toLowerCase();
+
+      if (divisionVal === 'all' && districtVal === 'all' && thanaVal === 'all') {
+        // Nationwide view: fit cleanly to full Bangladesh bounds
+        map.fitBounds(BANGLADESH_BOUNDS, { padding: [14, 14], animate: true, duration: 0.8 });
+      } else if (outlets.length > 0 && bounds.isValid()) {
+        // Dynamic camera fit based on selection granularity
+        const targetMaxZoom = thanaVal !== 'all' ? 14 : (districtVal !== 'all' ? 12 : 9);
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: targetMaxZoom, animate: true, duration: 1.0 });
+      } else if (DIVISION_CENTERS[divisionVal]) {
+        // Fallback directly to Division Center
+        map.flyTo(DIVISION_CENTERS[divisionVal], 9, { duration: 1.0 });
+      }
+    }
+
+    function quickFilterType(typeName) {
+      const typeSelect = document.getElementById('select-type');
+      if (typeSelect.value === typeName) {
+        typeSelect.value = 'all';
+      } else {
+        typeSelect.value = typeName;
+      }
+      updateLegendActiveState();
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('select-division').value = 'all';
+      document.getElementById('select-district').innerHTML = '<option value="all">All</option>';
+      document.getElementById('select-thana').innerHTML = '<option value="all">All</option>';
+      document.getElementById('select-area').innerHTML = '<option value="all">All</option>';
+      document.getElementById('select-type').value = 'all';
+      clearSearchInput();
+      updateLegendActiveState();
+      clearCurrentRoute();
+
+      const url = new URL(window.location.origin + window.location.pathname);
+      window.history.replaceState({}, '', url.toString());
+
+      applyFilters();
+      if (map) map.fitBounds(BANGLADESH_BOUNDS, { padding: [14, 14], animate: true, duration: 0.8 });
+    }
+
+    async function bootFromUrlParams() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const targetId = urlParams.get('id');
+      const targetDiv = urlParams.get('division');
+      const targetDist = urlParams.get('district');
+      const targetThana = urlParams.get('thana');
+      const targetType = urlParams.get('type');
+
+      if (targetDiv && targetDiv !== 'all') {
+        document.getElementById('select-division').value = targetDiv;
+        onDivisionChange(targetDiv, true);
+
+        if (targetDist && targetDist !== 'all') {
+          document.getElementById('select-district').value = targetDist;
+          onDistrictChange(targetDist, true);
+
+          if (targetThana && targetThana !== 'all') {
+            document.getElementById('select-thana').value = targetThana;
+          }
+        }
+      }
+
+      if (targetType) {
+        document.getElementById('select-type').value = targetType;
+        updateLegendActiveState();
+      }
+
+      await applyFilters();
+
+      if (targetId) {
+        const idNum = parseInt(targetId, 10);
+        if (markerMap.has(idNum)) {
+          const item = markerMap.get(idNum);
+          setTimeout(() => {
+            map.flyTo([item.outlet.lat, item.outlet.lng], 16, { duration: 1.2 });
+            setTimeout(() => { item.marker.openPopup(); }, 800);
+          }, 400);
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      initMap();
+      await loadHierarchyMetadata();
+      await bootFromUrlParams();
+    });
+  </script>
+</body>
+</html>
